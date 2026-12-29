@@ -1,0 +1,19 @@
+{
+  "name": "gojo-bot",
+  "version": "1.0.0",
+  "description": "WhatsApp multi-purpose bot with Gojo Satoru theme",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "dotenv": "^16.4.5",
+    "pino": "^9.5.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
