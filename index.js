@@ -68,14 +68,12 @@ function menu() {
 ┏━━〔 GENERAL 〕
 ┃ ${PREFIX}menu · ${PREFIX}ping · ${PREFIX}runtime
 ┃ ${PREFIX}info · ${PREFIX}owner · ${PREFIX}repo
-┃ ${PREFIX}echo · ${PREFIX}id
-┃ ${PREFIX}choose · ${PREFIX}8ball
-┃ ${PREFIX}reverse · ${PREFIX}upper · ${PREFIX}lower
-┃ ${PREFIX}count
+┃ ${PREFIX}delete (responde a un mensaje del bot)
 ┗━━━━━━━━━━━━━━━━━━
 
 ┏━━〔 GRUPOS · ADMIN 〕
-┃ ${PREFIX}admins · ${PREFIX}tagall · ${PREFIX}hidetag
+┃ ${PREFIX}admins · ${PREFIX}tagall
+┃ ${PREFIX}warn · ${PREFIX}warnings · ${PREFIX}resetwarn
 ┃ ${PREFIX}kick · ${PREFIX}promote · ${PREFIX}demote
 ┃ ${PREFIX}groupinfo · ${PREFIX}link · ${PREFIX}revoke
 ┃ ${PREFIX}open · ${PREFIX}close
@@ -174,22 +172,6 @@ async function startBot() {
         else if (command === 'info') await reply(`✦ ${BOT_NAME}\nCreador: ${OWNER_NAME}\nPrefijo: ${PREFIX}\nPlataforma: WhatsApp\nMotor: Baileys\nRepositorio: ${REPO}`);
         else if (command === 'owner') await reply('👑 Owner principal: ' + OWNER_NAME + '\nWhatsApp: https://wa.me/' + OWNER_NUMBER);
         else if (command === 'repo') await reply('📦 Código y documentación: ' + REPO);
-        else if (command === 'echo') await reply(body || 'Escribe un texto después del comando.');
-        else if (command === 'id') await reply('🆔 ID del chat: ' + chat);
-        else if (command === 'choose') {
-          const choices = body.split('|').map(x => x.trim()).filter(Boolean);
-          if (choices.length < 2) return reply('Uso: ' + PREFIX + 'choose opción 1 | opción 2');
-          await reply('🎯 Mi elección: ' + choices[Math.floor(Math.random() * choices.length)]);
-        }
-        else if (command === '8ball') {
-          if (!body) return reply('Haz una pregunta.');
-          const answers = ['Sí, definitivamente.','Todo apunta a que sí.','Puede ser.','Mejor vuelve a preguntar luego.','No lo veo claro.','Las probabilidades son bajas.','No.'];
-          await reply('🔮 ' + answers[Math.floor(Math.random() * answers.length)]);
-        }
-        else if (command === 'reverse') await reply(body ? [...body].reverse().join('') : 'Escribe un texto.');
-        else if (command === 'upper') await reply(body ? body.toLocaleUpperCase('es') : 'Escribe un texto.');
-        else if (command === 'lower') await reply(body ? body.toLocaleLowerCase('es') : 'Escribe un texto.');
-        else if (command === 'count') await reply(body ? '🔢 Caracteres: ' + [...body].length + '\nPalabras: ' + body.trim().split(/\s+/).length : 'Escribe un texto.');
         else if (['ownerinfo','owners','addowner','delowner','setprefix','groups','setname','leave'].includes(command) && !primary) return reply('⛔ Comando exclusivo del owner principal.');
         else if (command === 'owners') await reply('👑 OWNER PRINCIPAL\n+' + OWNER_NUMBER + '\n\nOwners adicionales:\n' + (EXTRA_OWNERS.length ? EXTRA_OWNERS.map(n => '• +' + n).join('\n') : 'Ninguno'));
         else if (command === 'addowner') {
@@ -242,12 +224,46 @@ async function startBot() {
           }
           await reply('✓ Aviso enviado a ' + Object.keys(groups).length + ' grupos.');
         }
+        else if (['warn','warnings','resetwarn'].includes(command)) {
+          if (!isGroup) return reply('Este comando solo funciona en grupos.');
+          if (!isAdmin) return reply('⛔ Solo administradores pueden usarlo.');
+          const who = targets[0] || (args[0]?.replace(/\D/g, '') ? args[0].replace(/\D/g, '') + '@s.whatsapp.net' : null);
+          if (!who) return reply('Menciona al usuario o responde a uno de sus mensajes.');
+          const key = jidNumber(who);
+          const file = new URL('./data/warnings.json', import.meta.url);
+          let records = {};
+          try { records = JSON.parse(await readFile(file, 'utf8')); } catch {}
+          records[chat] ||= {};
+          records[chat][key] ||= 0;
+          if (command === 'warn') {
+            records[chat][key] += 1;
+            await mkdir(new URL('./data/', import.meta.url), { recursive: true });
+            await writeFile(file, JSON.stringify(records, null, 2));
+            await reply('⚠️ Advertencia para @' + key + '. Total: ' + records[chat][key], { mentions: [who] });
+          } else if (command === 'warnings') {
+            await reply('⚠️ @' + key + ' tiene ' + records[chat][key] + ' advertencia(s).', { mentions: [who] });
+          } else {
+            records[chat][key] = 0;
+            await mkdir(new URL('./data/', import.meta.url), { recursive: true });
+            await writeFile(file, JSON.stringify(records, null, 2));
+            await reply('✓ Advertencias reiniciadas para @' + key + '.', { mentions: [who] });
+          }
+        }
+        else if (command === 'delete') {
+          if (!isGroup) return reply('Este comando solo funciona en grupos.');
+          if (!isAdmin) return reply('⛔ Solo administradores pueden usarlo.');
+          if (!botAdmin) return reply('Necesito ser administrador para borrar mensajes.');
+          const quoted = msg.message?.extendedTextMessage?.contextInfo;
+          if (!quoted?.stanzaId || !quoted?.participant) return reply('Responde al mensaje del bot que quieres borrar.');
+          if (jidNumber(quoted.participant) !== jidNumber(sock.user.id)) return reply('Solo puedo borrar mis propios mensajes con este comando.');
+          await sock.sendMessage(chat, { delete: { remoteJid: chat, fromMe: true, id: quoted.stanzaId, participant: quoted.participant } });
+        }
         else if (command === 'admins') {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
           const admins = participants.filter(p => p.admin);
           await reply('👑 ADMINISTRADORES\n' + admins.map(p => '• @' + jidNumber(p.id)).join('\n'), { mentions: admins.map(p => p.id) });
         }
-        else if (['tagall','hidetag'].includes(command)) {
+        else if (command === 'tagall') {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
           if (!isAdmin) return reply('⛔ Solo administradores pueden usarlo.');
           const ids = participants.map(p => p.id);
@@ -268,15 +284,6 @@ async function startBot() {
         else if (command === 'groupinfo') {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
           await reply(`✦ ${metadata.subject}\nID: ${chat}\nMiembros: ${participants.length}\nAdmins: ${participants.filter(p => p.admin).length}\nCreador del bot: ${OWNER_NAME}`);
-        }
-        else if (['setsubject','setdesc'].includes(command)) {
-          if (!isGroup) return reply('Este comando solo funciona en grupos.');
-          if (!isAdmin) return reply('⛔ Solo administradores pueden usarlo.');
-          if (!botAdmin) return reply('Necesito ser administrador para realizar esa acción.');
-          if (!body) return reply('Escribe el nuevo texto.');
-          if (command === 'setsubject') await sock.groupUpdateSubject(chat, body.slice(0, 100));
-          else await sock.groupUpdateDescription(chat, body.slice(0, 2048));
-          await reply('✓ Información del grupo actualizada.');
         }
         else if (['setsubject','setdesc'].includes(command)) {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
