@@ -3,8 +3,7 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
   useMultiFileAuthState,
-  makeCacheableSignalKeyStore,
-  getContentType
+  makeCacheableSignalKeyStore
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import readline from 'node:readline';
@@ -48,7 +47,6 @@ function formatDuration(ms) {
 }
 function getText(message) {
   const m = message.message || {};
-  const type = getContentType(m);
   const value = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || '';
   return String(value).trim();
 }
@@ -68,13 +66,13 @@ function menu() {
 ┏━━〔 GENERAL 〕
 ┃ ${PREFIX}menu · ${PREFIX}ping · ${PREFIX}runtime
 ┃ ${PREFIX}info · ${PREFIX}owner · ${PREFIX}repo
-┃ ${PREFIX}delete (responde a un mensaje del bot)
 ┗━━━━━━━━━━━━━━━━━━
 
 ┏━━〔 GRUPOS · ADMIN 〕
 ┃ ${PREFIX}admins · ${PREFIX}tagall
 ┃ ${PREFIX}warn · ${PREFIX}warnings · ${PREFIX}resetwarn
-┃ ${PREFIX}kick · ${PREFIX}promote · ${PREFIX}demote
+┃ ${PREFIX}delete · ${PREFIX}kick
+┃ ${PREFIX}promote · ${PREFIX}demote
 ┃ ${PREFIX}groupinfo · ${PREFIX}link · ${PREFIX}revoke
 ┃ ${PREFIX}open · ${PREFIX}close
 ┃ ${PREFIX}setsubject · ${PREFIX}setdesc
