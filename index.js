@@ -60,39 +60,33 @@ function getTargets(message) {
 }
 function menu() {
   return `╭━━━〔 ✦ ${BOT_NAME} ✦ 〕━━━╮
-┃  *El más fuerte está en línea*
-┃  Prefix: ${PREFIX}
-┃  Owner: ${OWNER_NAME}
+┃ *El más fuerte está en línea*
+┃ Prefijo: ${PREFIX}
+┃ Owner: ${OWNER_NAME}
 ╰━━━━━━━━━━━━━━━━━━━━╯
 
 ┏━━〔 GENERAL 〕
-┃ ${PREFIX}menu
-┃ ${PREFIX}ping
-┃ ${PREFIX}runtime
-┃ ${PREFIX}info
-┃ ${PREFIX}owner
-┃ ${PREFIX}repo
-┃ ${PREFIX}echo <texto>
-┃ ${PREFIX}id
+┃ ${PREFIX}menu · ${PREFIX}ping · ${PREFIX}runtime
+┃ ${PREFIX}info · ${PREFIX}owner · ${PREFIX}repo
+┃ ${PREFIX}echo · ${PREFIX}id
+┃ ${PREFIX}choose · ${PREFIX}8ball
+┃ ${PREFIX}reverse · ${PREFIX}upper · ${PREFIX}lower
+┃ ${PREFIX}count
 ┗━━━━━━━━━━━━━━━━━━
 
 ┏━━〔 GRUPOS · ADMIN 〕
-┃ ${PREFIX}admins
-┃ ${PREFIX}tagall
-┃ ${PREFIX}hidetag
-┃ ${PREFIX}kick @usuario
-┃ ${PREFIX}promote @usuario
-┃ ${PREFIX}demote @usuario
-┃ ${PREFIX}groupinfo
-┃ ${PREFIX}link
-┃ ${PREFIX}revoke
-┃ ${PREFIX}open
-┃ ${PREFIX}close
+┃ ${PREFIX}admins · ${PREFIX}tagall · ${PREFIX}hidetag
+┃ ${PREFIX}kick · ${PREFIX}promote · ${PREFIX}demote
+┃ ${PREFIX}groupinfo · ${PREFIX}link · ${PREFIX}revoke
+┃ ${PREFIX}open · ${PREFIX}close
+┃ ${PREFIX}setsubject · ${PREFIX}setdesc
 ┗━━━━━━━━━━━━━━━━━━
 
-┏━━〔 OWNER PRINCIPAL 〕
-┃ ${PREFIX}ownerinfo
-┃ ${PREFIX}broadcast <texto>
+┏━━〔 OWNER PRINCIPAL · EXCLUSIVO 〕
+┃ ${PREFIX}ownerinfo · ${PREFIX}broadcast
+┃ ${PREFIX}addowner · ${PREFIX}delowner · ${PREFIX}owners
+┃ ${PREFIX}setprefix · ${PREFIX}groups
+┃ ${PREFIX}setname · ${PREFIX}leave
 ┗━━━━━━━━━━━━━━━━━━
 
 _Desarrollado por ${OWNER_NAME}_`;
