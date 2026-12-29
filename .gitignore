@@ -3,3 +3,4 @@ session/
 .env
 *.log
 .DS_Store
+data/
