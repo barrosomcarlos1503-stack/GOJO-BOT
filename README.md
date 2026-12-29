@@ -56,7 +56,7 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.repo` | Enlace al repositorio |
 | `.echo texto` | Repite el texto |
 | `.id` | ID del chat |
-| `.choose a | b` | Elige entre varias opciones |
+| `.choose a \\| b` | Elige entre varias opciones |
 | `.8ball pregunta` | Respuesta aleatoria estilo bola mágica |
 | `.reverse texto` | Invierte un texto |
 | `.upper texto` | Convierte a mayúsculas |
