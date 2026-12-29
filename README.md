@@ -20,17 +20,22 @@ En el archivo `.env` configura el número internacional sin `+`, espacios ni gui
 
 ## Requisitos
 - Node.js 20 o superior.
+- Termux actualizado en Android.
+- Node.js 20 o superior (`node -v`).
 - Una cuenta de WhatsApp disponible para vincular.
-- PC o servidor con conexión a internet y proceso Node.js activo.
+- Conexión a internet; Termux debe permanecer activo para que el bot funcione.
 
 ## Instalación
-1. Clona o descarga este repositorio.
-2. Abre una terminal dentro de la carpeta.
-3. Instala dependencias con `npm install`.
-4. Copia `.env.example` como `.env`.
-5. Edita `.env` y coloca el número del owner principal en `OWNER_NUMBER`.
-6. Inicia con `npm start`.
-7. En WhatsApp abre **Dispositivos vinculados → Vincular dispositivo → Vincular con número de teléfono** e introduce el código de 8 dígitos mostrado en la terminal.
+1. Instala Termux desde una fuente confiable y abre la terminal.
+2. Actualiza paquetes: `pkg update && pkg upgrade`.
+3. Instala Git y Node.js: `pkg install git nodejs-lts`.
+4. Clona el repositorio: `git clone https://github.com/barrosomcarlos1503-stack/GOJO-BOT.git`.
+5. Entra a la carpeta: `cd GOJO-BOT`.
+6. Instala dependencias: `npm install`.
+7. Crea la configuración: `cp .env.example .env`.
+8. Edita `.env` con `nano .env` y coloca el número del owner principal en `OWNER_NUMBER` (internacional, solo dígitos). Guarda con Ctrl+O, Enter y sal con Ctrl+X.
+9. Inicia: `npm start`.
+10. En WhatsApp abre **Dispositivos vinculados → Vincular dispositivo → Vincular con número de teléfono** e introduce el código de 8 dígitos mostrado en Termux.
 
 La sesión queda guardada en `session/` y el bot intentará reconectarse cuando se reinicie. Para que el menú muestre la animación, guarda el archivo `gojo-menu.gif` dentro de la carpeta `assets/`.
 
@@ -54,21 +59,17 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.info` | Información del bot |
 | `.owner` | Contacto del owner principal |
 | `.repo` | Enlace al repositorio |
-| `.echo texto` | Repite el texto |
-| `.id` | ID del chat |
-| `.choose a \\| b` | Elige entre varias opciones |
-| `.8ball pregunta` | Respuesta aleatoria estilo bola mágica |
-| `.reverse texto` | Invierte un texto |
-| `.upper texto` | Convierte a mayúsculas |
-| `.lower texto` | Convierte a minúsculas |
-| `.count texto` | Cuenta caracteres y palabras |
+
 
 ### Grupos (requieren permisos de administrador)
 | Comando | Función |
 |---|---|
 | `.admins` | Lista administradores |
 | `.tagall` | Menciona a todos |
-| `.hidetag` | Menciona a todos sin desplegar una lista |
+| `.warn @usuario` | Registra una advertencia |
+| `.warnings @usuario` | Consulta advertencias |
+| `.resetwarn @usuario` | Reinicia advertencias |
+| `.delete` | Borra un mensaje del bot citado (bot admin) |
 | `.kick @usuario` | Retira a un miembro |
 | `.promote @usuario` | Promueve a administrador |
 | `.demote @usuario` | Quita el rol de administrador |
@@ -94,6 +95,9 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.leave` | Hace que el bot salga del grupo actual |
 
 El bot debe ser administrador para ejecutar acciones administrativas. Los comandos `.ownerinfo`, `.broadcast`, `.addowner`, `.delowner`, `.owners`, `.setprefix`, `.groups`, `.setname` y `.leave` son exclusivos del owner principal. Los owners adicionales no pueden ejecutar esos comandos. La lista de owners adicionales se guarda en `data/owners.json`; el owner principal no puede ser eliminado. El cambio de prefijo dura hasta reiniciar el proceso. El owner principal tiene prioridad en los permisos propios del bot, pero no puede ignorar restricciones técnicas de WhatsApp.
+
+## Uso en Termux
+Mantén Termux abierto mientras el bot esté funcionando. Para evitar que Android suspenda el proceso, desactiva la optimización de batería para Termux y, si hace falta, usa `termux-wake-lock`. Para detener el bot, pulsa `Ctrl+C`. No publiques `session/`, `.env` ni códigos de vinculación.
 
 ## Seguridad
 - Nunca publiques códigos de vinculación, `.env` o `session/`.
