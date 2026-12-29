@@ -56,6 +56,12 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.repo` | Enlace al repositorio |
 | `.echo texto` | Repite el texto |
 | `.id` | ID del chat |
+| `.choose a | b` | Elige entre varias opciones |
+| `.8ball pregunta` | Respuesta aleatoria estilo bola mágica |
+| `.reverse texto` | Invierte un texto |
+| `.upper texto` | Convierte a mayúsculas |
+| `.lower texto` | Convierte a minúsculas |
+| `.count texto` | Cuenta caracteres y palabras |
 
 ### Grupos (requieren permisos de administrador)
 | Comando | Función |
@@ -71,14 +77,23 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.revoke` | Restablece enlace de invitación |
 | `.open` | Abre el grupo a todos |
 | `.close` | Limita mensajes a administradores |
+| `.setsubject texto` | Cambia el nombre del grupo |
+| `.setdesc texto` | Cambia la descripción del grupo |
 
 ### Owner principal
 | Comando | Función |
 |---|---|
 | `.ownerinfo` | Datos de configuración del owner principal |
 | `.broadcast texto` | Envía un aviso a los grupos donde está el bot |
+| `.addowner número` | Agrega un owner adicional |
+| `.delowner número` | Quita un owner adicional |
+| `.owners` | Lista owner principal y adicionales |
+| `.setprefix símbolo` | Cambia el prefijo durante la sesión actual |
+| `.groups` | Lista los grupos donde está el bot |
+| `.setname nombre` | Cambia el nombre del perfil de WhatsApp |
+| `.leave` | Hace que el bot salga del grupo actual |
 
-El bot debe ser administrador para ejecutar acciones administrativas. El owner principal tiene prioridad en los permisos propios del bot, pero no puede ignorar restricciones técnicas de WhatsApp.
+El bot debe ser administrador para ejecutar acciones administrativas. Los comandos `.ownerinfo`, `.broadcast`, `.addowner`, `.delowner`, `.owners`, `.setprefix`, `.groups`, `.setname` y `.leave` son exclusivos del owner principal. Los owners adicionales no pueden ejecutar esos comandos. La lista de owners adicionales se guarda en `data/owners.json`; el owner principal no puede ser eliminado. El cambio de prefijo dura hasta reiniciar el proceso. El owner principal tiene prioridad en los permisos propios del bot, pero no puede ignorar restricciones técnicas de WhatsApp.
 
 ## Seguridad
 - Nunca publiques códigos de vinculación, `.env` o `session/`.
