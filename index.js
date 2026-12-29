@@ -8,13 +8,13 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import readline from 'node:readline';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const OWNER_NUMBER = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-const EXTRA_OWNERS = (process.env.OWNER_NUMBERS || '').split(',').map(x => x.replace(/\D/g, '')).filter(Boolean);
+let EXTRA_OWNERS = (process.env.OWNER_NUMBERS || '').split(',').map(x => x.replace(/\D/g, '')).filter(Boolean);
 const OWNER_NAME = process.env.OWNER_NAME || '𝑼𝒎𝒃𝒓𝒂ᵒᶠᶜ';
 const BOT_NAME = process.env.BOT_NAME || 'GOJO BOT';
-const PREFIX = process.env.PREFIX || '.';
+let PREFIX = process.env.PREFIX || '.';
 const REPO = 'https://github.com/barrosomcarlos1503-stack/GOJO-BOT';
 const startedAt = Date.now();
 
@@ -32,6 +32,16 @@ function jidNumber(jid = '') {
 }
 function isPrimaryOwner(...jids) { return jids.some(jid => jid && jidNumber(jid) === OWNER_NUMBER); }
 function isOwner(jid) { return isPrimaryOwner(jid) || EXTRA_OWNERS.includes(jidNumber(jid)); }
+async function saveOwners() {
+  await mkdir(new URL('./data/', import.meta.url), { recursive: true });
+  await writeFile(new URL('./data/owners.json', import.meta.url), JSON.stringify(EXTRA_OWNERS, null, 2));
+}
+async function loadOwners() {
+  try {
+    const saved = JSON.parse(await readFile(new URL('./data/owners.json', import.meta.url), 'utf8'));
+    if (Array.isArray(saved)) EXTRA_OWNERS = [...new Set([...EXTRA_OWNERS, ...saved.map(x => String(x).replace(/\\D/g, '')).filter(Boolean)])];
+  } catch {}
+}
 function formatDuration(ms) {
   const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   return [h && h + 'h', m && m + 'm', sec + 's'].filter(Boolean).join(' ');
@@ -88,6 +98,7 @@ function menu() {
 _Desarrollado por ${OWNER_NAME}_`;
 }
 async function startBot() {
+  await loadOwners();
   const { state, saveCreds } = await useMultiFileAuthState('session');
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({
@@ -171,6 +182,59 @@ async function startBot() {
         else if (command === 'repo') await reply('📦 Código y documentación: ' + REPO);
         else if (command === 'echo') await reply(body || 'Escribe un texto después del comando.');
         else if (command === 'id') await reply('🆔 ID del chat: ' + chat);
+        else if (command === 'choose') {
+          const choices = body.split('|').map(x => x.trim()).filter(Boolean);
+          if (choices.length < 2) return reply('Uso: ' + PREFIX + 'choose opción 1 | opción 2');
+          await reply('🎯 Mi elección: ' + choices[Math.floor(Math.random() * choices.length)]);
+        }
+        else if (command === '8ball') {
+          if (!body) return reply('Haz una pregunta.');
+          const answers = ['Sí, definitivamente.','Todo apunta a que sí.','Puede ser.','Mejor vuelve a preguntar luego.','No lo veo claro.','Las probabilidades son bajas.','No.'];
+          await reply('🔮 ' + answers[Math.floor(Math.random() * answers.length)]);
+        }
+        else if (command === 'reverse') await reply(body ? [...body].reverse().join('') : 'Escribe un texto.');
+        else if (command === 'upper') await reply(body ? body.toLocaleUpperCase('es') : 'Escribe un texto.');
+        else if (command === 'lower') await reply(body ? body.toLocaleLowerCase('es') : 'Escribe un texto.');
+        else if (command === 'count') await reply(body ? '🔢 Caracteres: ' + [...body].length + '\\nPalabras: ' + body.trim().split(/\\s+/).length : 'Escribe un texto.');
+        else if (['ownerinfo','owners','addowner','delowner','setprefix','groups','setname','leave'].includes(command) && !primary) return reply('⛔ Comando exclusivo del owner principal.');
+        else if (command === 'owners') await reply('👑 OWNER PRINCIPAL\\n+' + OWNER_NUMBER + '\\n\\nOwners adicionales:\\n' + (EXTRA_OWNERS.length ? EXTRA_OWNERS.map(n => '• +' + n).join('\\n') : 'Ninguno'));
+        else if (command === 'addowner') {
+          const number = (args[0] || '').replace(/\\D/g, '');
+          if (!number) return reply('Uso: ' + PREFIX + 'addowner <número internacional>');
+          if (number === OWNER_NUMBER) return reply('Ese número ya es el owner principal.');
+          if (EXTRA_OWNERS.includes(number)) return reply('Ese número ya es owner.');
+          EXTRA_OWNERS.push(number); await saveOwners();
+          await reply('✓ Owner adicional agregado: +' + number);
+        }
+        else if (command === 'delowner') {
+          const number = (args[0] || '').replace(/\\D/g, '');
+          if (!number) return reply('Uso: ' + PREFIX + 'delowner <número>');
+          if (number === OWNER_NUMBER) return reply('El owner principal no se puede quitar.');
+          if (!EXTRA_OWNERS.includes(number)) return reply('Ese número no está en la lista de owners.');
+          EXTRA_OWNERS = EXTRA_OWNERS.filter(n => n !== number); await saveOwners();
+          await reply('✓ Owner adicional eliminado: +' + number);
+        }
+        else if (command === 'setprefix') {
+          const next = args[0];
+          if (!next || next.length > 3 || /\\s/.test(next)) return reply('Uso: ' + PREFIX + 'setprefix <símbolo de 1 a 3 caracteres>');
+          PREFIX = next; await reply('✓ Prefijo cambiado a: ' + PREFIX + '\\nEl cambio dura hasta reiniciar el bot.');
+        }
+        else if (command === 'groups') {
+          const groups = await sock.groupFetchAllParticipating();
+          const entries = Object.values(groups);
+          await reply('📚 GRUPOS (' + entries.length + ')\\n' + (entries.map((g,i) => (i+1) + '. ' + (g.subject || 'Sin nombre')).join('\\n') || 'No estoy en grupos.'));
+        }
+        else if (command === 'setname') {
+          const name = body.trim();
+          if (!name || name.length > 30) return reply('Uso: ' + PREFIX + 'setname <nombre de hasta 30 caracteres>');
+          await sock.updateProfileName(name);
+          await reply('✓ Nombre del perfil actualizado.');
+        }
+        else if (command === 'leave') {
+          if (!isGroup) return reply('Usa este comando dentro del grupo que quieres abandonar.');
+          await reply('Saliendo del grupo...');
+          await sock.groupLeave(chat);
+        }
         else if (command === 'ownerinfo') {
           if (!primary) return reply('⛔ Solo el owner principal puede usar este comando.');
           await reply(`👑 OWNER PRINCIPAL\nNombre: ${OWNER_NAME}\nNúmero configurado: +${OWNER_NUMBER}\nPrioridad: máxima`);
@@ -210,6 +274,15 @@ async function startBot() {
         else if (command === 'groupinfo') {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
           await reply(`✦ ${metadata.subject}\nID: ${chat}\nMiembros: ${participants.length}\nAdmins: ${participants.filter(p => p.admin).length}\nCreador del bot: ${OWNER_NAME}`);
+        }
+        else if (['setsubject','setdesc'].includes(command)) {
+          if (!isGroup) return reply('Este comando solo funciona en grupos.');
+          if (!isAdmin) return reply('⛔ Solo administradores pueden usarlo.');
+          if (!botAdmin) return reply('Necesito ser administrador para realizar esa acción.');
+          if (!body) return reply('Escribe el nuevo texto.');
+          if (command === 'setsubject') await sock.groupUpdateSubject(chat, body.slice(0, 100));
+          else await sock.groupUpdateDescription(chat, body.slice(0, 2048));
+          await reply('✓ Información del grupo actualizada.');
         }
         else if (['link','revoke','open','close'].includes(command)) {
           if (!isGroup) return reply('Este comando solo funciona en grupos.');
