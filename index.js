@@ -102,7 +102,7 @@ async function startBot() {
   });
   sock.ev.on('creds.update', saveCreds);
 
-  if (!sock.authState.creds.registered) {
+  if (!state.creds.registered) {
     const number = await ask('Número de WhatsApp para vincular (formato internacional, solo dígitos): ');
     const clean = number.replace(/\D/g, '');
     if (!clean) throw new Error('Número inválido.');
