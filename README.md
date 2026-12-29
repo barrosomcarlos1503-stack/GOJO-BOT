@@ -8,6 +8,7 @@
 ## Características
 - Vinculación con código de 8 dígitos.
 - Sesión persistente en la carpeta local `session/`.
+- Menú con GIF animado de Satoru Gojo (`assets/gojo-menu.gif`).
 - Comandos generales y herramientas para grupos.
 - Jerarquía: **owner principal → owners adicionales → admins de grupo → usuarios**.
 - Prefijo configurable (por defecto `.`).
@@ -31,7 +32,7 @@ En el archivo `.env` configura el número internacional sin `+`, espacios ni gui
 6. Inicia con `npm start`.
 7. En WhatsApp abre **Dispositivos vinculados → Vincular dispositivo → Vincular con número de teléfono** e introduce el código de 8 dígitos mostrado en la terminal.
 
-La sesión queda guardada en `session/` y el bot intentará reconectarse cuando se reinicie.
+La sesión queda guardada en `session/` y el bot intentará reconectarse cuando se reinicie. Para que el menú muestre la animación, guarda el archivo `gojo-menu.gif` dentro de la carpeta `assets/`.
 
 ## Configuración (.env)
 | Variable | Descripción |
