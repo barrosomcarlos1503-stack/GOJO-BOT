@@ -29,7 +29,7 @@ const logger = pino({ level: 'silent' });
 function jidNumber(jid = '') {
   return String(jid).split('@')[0].split(':')[0].replace(/\D/g, '');
 }
-function isPrimaryOwner(jid) { return jidNumber(jid) === OWNER_NUMBER; }
+function isPrimaryOwner(...jids) { return jids.some(jid => jid && jidNumber(jid) === OWNER_NUMBER); }
 function isOwner(jid) { return isPrimaryOwner(jid) || EXTRA_OWNERS.includes(jidNumber(jid)); }
 function formatDuration(ms) {
   const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -133,16 +133,16 @@ async function startBot() {
         if (!msg.message || msg.key.fromMe) continue;
         const chat = msg.key.remoteJid;
         if (!chat || chat === 'status@broadcast') continue;
-        const sender = msg.key.participant || chat;
+        const sender = msg.key.participantAlt || msg.key.participant || msg.key.remoteJidAlt || chat;
         const text = getText(msg);
         if (!text.startsWith(PREFIX)) continue;
         const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
         const command = (rawCommand || '').toLowerCase();
         const body = args.join(' ');
-        const primary = isPrimaryOwner(sender);
+        const primary = isPrimaryOwner(sender, msg.key.participant, msg.key.participantAlt, msg.key.remoteJidAlt);
         const owner = isOwner(sender);
         const isGroup = chat.endsWith('@g.us');
-        const reply = value => sock.sendMessage(chat, { text: value }, { quoted: msg });
+        const reply = (value, options = {}) => sock.sendMessage(chat, { text: value, ...options }, { quoted: msg });
         let metadata = null, participants = [];
         if (isGroup) {
           metadata = await sock.groupMetadata(chat);
