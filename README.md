@@ -19,7 +19,6 @@ El nombre público del creador es **𝑼𝒎𝒃𝒓𝒂ᵒᶠᶜ**. La autoriza
 En el archivo `.env` configura el número internacional sin `+`, espacios ni guiones. Ejemplo ficticio: `59170000000`. No compartas el archivo `.env` ni la carpeta `session/`.
 
 ## Requisitos
-- Node.js 20 o superior.
 - Termux actualizado en Android.
 - Node.js 20 o superior (`node -v`).
 - Una cuenta de WhatsApp disponible para vincular.
@@ -94,7 +93,7 @@ La sesión queda guardada en `session/` y el bot intentará reconectarse cuando 
 | `.setname nombre` | Cambia el nombre del perfil de WhatsApp |
 | `.leave` | Hace que el bot salga del grupo actual |
 
-El bot debe ser administrador para ejecutar acciones administrativas. Los comandos `.ownerinfo`, `.broadcast`, `.addowner`, `.delowner`, `.owners`, `.setprefix`, `.groups`, `.setname` y `.leave` son exclusivos del owner principal. Los owners adicionales no pueden ejecutar esos comandos. La lista de owners adicionales se guarda en `data/owners.json`; el owner principal no puede ser eliminado. El cambio de prefijo dura hasta reiniciar el proceso. El owner principal tiene prioridad en los permisos propios del bot, pero no puede ignorar restricciones técnicas de WhatsApp.
+El bot debe ser administrador para ejecutar acciones administrativas. Los comandos `.ownerinfo`, `.broadcast`, `.addowner`, `.delowner`, `.owners`, `.setprefix`, `.groups`, `.setname` y `.leave` son exclusivos del owner principal. Los owners adicionales no pueden ejecutar esos comandos. La lista de owners adicionales se guarda localmente en `data/owners.json` (excluido de Git); el owner principal no puede ser eliminado. El cambio de prefijo dura hasta reiniciar el proceso. El owner principal tiene prioridad en los permisos propios del bot, pero no puede ignorar restricciones técnicas de WhatsApp.
 
 ## Uso en Termux
 Mantén Termux abierto mientras el bot esté funcionando. Para evitar que Android suspenda el proceso, desactiva la optimización de batería para Termux y, si hace falta, usa `termux-wake-lock`. Para detener el bot, pulsa `Ctrl+C`. No publiques `session/`, `.env` ni códigos de vinculación.
