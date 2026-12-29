@@ -8,6 +8,7 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import readline from 'node:readline';
+import { readFile } from 'node:fs/promises';
 
 const OWNER_NUMBER = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 const EXTRA_OWNERS = (process.env.OWNER_NUMBERS || '').split(',').map(x => x.replace(/\D/g, '')).filter(Boolean);
@@ -155,7 +156,14 @@ async function startBot() {
         const targets = getTargets(msg);
         const target = targets[0] || (args[0]?.replace(/\D/g, '') ? args[0].replace(/\D/g, '') + '@s.whatsapp.net' : null);
 
-        if (['menu','help'].includes(command)) await reply(menu());
+        if (['menu','help'].includes(command)) {
+          try {
+            const animation = await readFile(new URL('./assets/gojo-menu.gif', import.meta.url));
+            await sock.sendMessage(chat, { video: animation, gifPlayback: true, caption: menu() }, { quoted: msg });
+          } catch {
+            await reply(menu() + '\\n\\n⚠️ GIF no encontrado: coloca assets/gojo-menu.gif en el proyecto.');
+          }
+        }
         else if (command === 'ping') await reply('⚡ Pong! ' + BOT_NAME + ' está activo.');
         else if (command === 'runtime') await reply('⏱️ Activo durante: ' + formatDuration(Date.now() - startedAt));
         else if (command === 'info') await reply(`✦ ${BOT_NAME}\nCreador: ${OWNER_NAME}\nPrefijo: ${PREFIX}\nPlataforma: WhatsApp\nMotor: Baileys\nRepositorio: ${REPO}`);
