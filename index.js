@@ -102,20 +102,26 @@ async function startBot() {
   });
   sock.ev.on('creds.update', saveCreds);
 
-  if (!state.creds.registered) {
-    const number = await ask('Número de WhatsApp para vincular (formato internacional, solo dígitos): ');
-    const clean = number.replace(/\D/g, '');
-    if (!clean) throw new Error('Número inválido.');
-    await new Promise(r => setTimeout(r, 1500));
-    const code = await sock.requestPairingCode(clean);
-    console.log('\n╔════════════════════════════╗');
-    console.log('  CÓDIGO DE VINCULACIÓN: ' + code);
-    console.log('╚════════════════════════════╝\n');
-    console.log('WhatsApp → Dispositivos vinculados → Vincular con número de teléfono.');
-    rl.close();
-  }
-
-  sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
+  let pairingRequested = false;
+  sock.ev.on('connection.update', async ({ qr, connection, lastDisconnect }) => {
+    // Baileys necesita que el socket llegue al primer evento qr antes de pedir el código.
+    if (qr && !state.creds.registered && !pairingRequested) {
+      pairingRequested = true;
+      try {
+        const number = await ask('Número de WhatsApp para vincular (formato internacional, solo dígitos): ');
+        const clean = number.replace(/\D/g, '');
+        if (!clean) throw new Error('Número inválido.');
+        const code = await sock.requestPairingCode(clean);
+        console.log('\n╔════════════════════════════╗');
+        console.log('  CÓDIGO DE VINCULACIÓN: ' + code);
+        console.log('╚════════════════════════════╝\n');
+        console.log('WhatsApp → Dispositivos vinculados → Vincular con número de teléfono.');
+      } catch (error) {
+        console.error('No se pudo generar el código de vinculación:', error?.message || error);
+      } finally {
+        rl.close();
+      }
+    }
     if (connection === 'open') console.log('✓ ' + BOT_NAME + ' conectado correctamente.');
     if (connection === 'close') {
       const status = lastDisconnect?.error?.output?.statusCode;
