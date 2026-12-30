@@ -44,9 +44,30 @@ function formatDuration(ms) {
   const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   return [h && h + 'h', m && m + 'm', sec + 's'].filter(Boolean).join(' ');
 }
+function unwrapMessageContent(content = {}) {
+  let current = content;
+  for (let i = 0; i < 5; i++) {
+    const wrapped = current.ephemeralMessage?.message
+      || current.viewOnceMessage?.message
+      || current.viewOnceMessageV2?.message
+      || current.viewOnceMessageV2Extension?.message
+      || current.documentWithCaptionMessage?.message;
+    if (!wrapped) break;
+    current = wrapped;
+  }
+  return current;
+}
 function getText(message) {
-  const m = message.message || {};
-  const value = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || m.documentMessage?.caption || '';
+  const m = unwrapMessageContent(message.message || {});
+  const value = m.conversation
+    || m.extendedTextMessage?.text
+    || m.imageMessage?.caption
+    || m.videoMessage?.caption
+    || m.documentMessage?.caption
+    || m.buttonsResponseMessage?.selectedDisplayText
+    || m.listResponseMessage?.title
+    || m.templateButtonReplyMessage?.selectedDisplayText
+    || '';
   return String(value).trim();
 }
 function getTargets(message) {
@@ -157,6 +178,7 @@ async function startBot() {
   });
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    console.log('[MENSAJES] Evento recibido:', type, '| cantidad:', messages?.length || 0);
     if (type !== 'notify') return;
     for (const msg of messages) {
       try {
@@ -165,7 +187,9 @@ async function startBot() {
         if (!chat || chat === 'status@broadcast') continue;
         const sender = msg.key.participantAlt || msg.key.participant || msg.key.remoteJidAlt || chat;
         const text = getText(msg);
+        console.log('[MENSAJES] Entrante:', chat, '| texto:', text ? JSON.stringify(text.slice(0, 100)) : '(sin texto reconocido)');
         if (!text.startsWith(PREFIX)) continue;
+        console.log('[COMANDO] Detectado:', text);
         const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
         const command = (rawCommand || '').toLowerCase();
         const body = args.join(' ');
@@ -336,7 +360,7 @@ async function startBot() {
           }
         }
       } catch (error) {
-        console.error('Error procesando comando:', error?.message || error);
+        console.error('Error procesando mensaje/comando:', error?.stack || error?.message || error);
         try { await sock.sendMessage(msg.key.remoteJid, { text: '⚠️ No pude completar el comando. Revisa mis permisos y vuelve a intentarlo.' }, { quoted: msg }); } catch {}
       }
     }
