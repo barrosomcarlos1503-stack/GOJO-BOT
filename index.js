@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import makeWASocket, {
   DisconnectReason,
-  fetchLatestBaileysVersion,
   useMultiFileAuthState,
   makeCacheableSignalKeyStore
 } from '@whiskeysockets/baileys';
@@ -90,48 +89,69 @@ _Desarrollado por ${OWNER_NAME}_`;
 async function startBot() {
   await loadOwners();
   const { state, saveCreds } = await useMultiFileAuthState('session');
-  const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({
-    version,
     logger,
     printQRInTerminal: false,
     auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
     browser: [BOT_NAME, 'Chrome', '1.0.0'],
+    connectTimeoutMs: 60000,
+    keepAliveIntervalMs: 30000,
+    defaultQueryTimeoutMs: undefined,
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
   sock.ev.on('creds.update', saveCreds);
 
   let pairingRequested = false;
-  sock.ev.on('connection.update', async ({ qr, connection, lastDisconnect }) => {
-    // Baileys necesita que el socket llegue al primer evento qr antes de pedir el código.
+  let reconnecting = false;
+  sock.ev.on('connection.update', async update => {
+    const { qr, connection, lastDisconnect } = update;
+
+    // La documentación actual de Baileys indica pedir el código al recibir el evento qr.
     if (qr && !state.creds.registered && !pairingRequested) {
       pairingRequested = true;
       try {
-        const number = await ask('Número de WhatsApp para vincular (formato internacional, solo dígitos): ');
+        const number = await ask('Número de WhatsApp para vincular (código de país + número, solo dígitos): ');
         const clean = number.replace(/\D/g, '');
-        if (!clean) throw new Error('Número inválido.');
-        // Dar tiempo a que WhatsApp Web termine de abrir el socket antes de pedir el código.
-        await new Promise(resolve => setTimeout(resolve, 5000));
+        if (!/^\d{8,15}$/.test(clean)) {
+          pairingRequested = false;
+          throw new Error('Número inválido. Usa entre 8 y 15 dígitos con código de país.');
+        }
+
         const code = await sock.requestPairingCode(clean);
         console.log('\n╔════════════════════════════╗');
         console.log('  CÓDIGO DE VINCULACIÓN: ' + code);
         console.log('╚════════════════════════════╝\n');
-        console.log('WhatsApp → Dispositivos vinculados → Vincular con número de teléfono.');
+        console.log('En WhatsApp: Dispositivos vinculados → Vincular dispositivo → Vincular con número de teléfono.');
+        console.log('Deja Termux abierto mientras confirmas la vinculación.');
       } catch (error) {
-        console.error('No se pudo generar el código de vinculación:', error?.message || error);
+        pairingRequested = false;
+        const status = error?.output?.statusCode || error?.statusCode;
+        console.error('No se pudo generar el código:', status ? 'HTTP ' + status : '', error?.message || error);
+        console.error('No solicites muchos códigos seguidos. Comprueba el número y vuelve a intentar más tarde.');
+        try { sock.end(error); } catch {}
       } finally {
         rl.close();
       }
     }
-    if (connection === 'open') console.log('✓ ' + BOT_NAME + ' conectado correctamente.');
-    if (connection === 'close') {
+
+    if (connection === 'open') {
+      console.log('✓ ' + BOT_NAME + ' conectado correctamente.');
+      if (rl) rl.close();
+    }
+
+    if (connection === 'close' && !reconnecting) {
       const status = lastDisconnect?.error?.output?.statusCode;
-      if (status !== DisconnectReason.loggedOut) {
-        console.log('Conexión cerrada. Reintentando...');
-        startBot().catch(console.error);
+      if (status === DisconnectReason.loggedOut) {
+        console.log('WhatsApp cerró la sesión. Elimina session/ solo si quieres volver a vincular.');
+      } else if (status === 515) {
+        console.log('WhatsApp solicita reiniciar la conexión después de vincular. Reiniciando...');
+        reconnecting = true;
+        setTimeout(() => startBot().catch(console.error), 1000);
       } else {
-        console.log('Sesión cerrada desde WhatsApp. Elimina session/ y vuelve a vincular.');
+        console.log('Conexión cerrada (código ' + (status ?? 'desconocido') + '). Reiniciando en 5 segundos...');
+        reconnecting = true;
+        setTimeout(() => startBot().catch(console.error), 5000);
       }
     }
   });
