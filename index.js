@@ -12,7 +12,7 @@ const OWNER_NUMBER = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 let EXTRA_OWNERS = (process.env.OWNER_NUMBERS || '').split(',').map(x => x.replace(/\D/g, '')).filter(Boolean);
 const OWNER_NAME = process.env.OWNER_NAME || '𝑼𝒎𝒃𝒓𝒂ᵒᶠᶜ';
 const BOT_NAME = process.env.BOT_NAME || 'GOJO BOT';
-let PREFIX = process.env.PREFIX || '.';
+let PREFIX = String(process.env.PREFIX || '.').replace(/[\\u200B-\\u200D\\uFEFF]/g, '').trim() || '.';
 const REPO = 'https://github.com/barrosomcarlos1503-stack/GOJO-BOT';
 const startedAt = Date.now();
 
@@ -186,9 +186,12 @@ async function startBot() {
         const chat = msg.key.remoteJid;
         if (!chat || chat === 'status@broadcast') continue;
         const sender = msg.key.participantAlt || msg.key.participant || msg.key.remoteJidAlt || chat;
-        const text = getText(msg);
-        console.log('[MENSAJES] Entrante:', chat, '| texto:', text ? JSON.stringify(text.slice(0, 100)) : '(sin texto reconocido)');
-        if (!text.startsWith(PREFIX)) continue;
+        const text = getText(msg).normalize('NFKC').replace(/[\\u200B-\\u200D\\uFEFF]/g, '').trim();
+        console.log('[MENSAJES] Entrante:', chat, '| texto:', text ? JSON.stringify(text.slice(0, 100)) : '(sin texto reconocido)', '| prefijo activo:', JSON.stringify(PREFIX));
+        if (!text.startsWith(PREFIX)) {
+          console.log('[COMANDO] Ignorado: el mensaje no empieza con el prefijo activo.');
+          continue;
+        }
         console.log('[COMANDO] Detectado:', text);
         const [rawCommand, ...args] = text.slice(PREFIX.length).trim().split(/\s+/);
         const command = (rawCommand || '').toLowerCase();
