@@ -111,6 +111,8 @@ async function startBot() {
         const number = await ask('Número de WhatsApp para vincular (formato internacional, solo dígitos): ');
         const clean = number.replace(/\D/g, '');
         if (!clean) throw new Error('Número inválido.');
+        // Dar tiempo a que WhatsApp Web termine de abrir el socket antes de pedir el código.
+        await new Promise(resolve => setTimeout(resolve, 5000));
         const code = await sock.requestPairingCode(clean);
         console.log('\n╔════════════════════════════╗');
         console.log('  CÓDIGO DE VINCULACIÓN: ' + code);
