@@ -198,7 +198,8 @@ async function startBot() {
         const isGroup = chat.endsWith('@g.us');
         const reply = (value, options = {}) => sock.sendMessage(chat, { text: value, ...options }, { quoted: msg });
         let metadata = null, participants = [];
-        if (isGroup) {
+        const groupCommands = ['warn','warnings','resetwarn','delete','admins','tagall','kick','promote','demote','groupinfo','setsubject','setdesc','link','revoke','open','close'];
+        if (isGroup && groupCommands.includes(command)) {
           metadata = await sock.groupMetadata(chat);
           participants = metadata.participants || [];
         }
